@@ -499,6 +499,20 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .yield-grid .big { font-size: clamp(20px, 2.2vw, 30px); }
 .yield-grid .unit { font-size: .5em; color: var(--muted); margin-left: 2px; }
 @media (max-width: 640px) { .yield-grid { grid-template-columns: repeat(2, 1fr); } }
+/* Rentabilité */
+.roi { margin-top: 20px; display: grid; gap: 12px; }
+.roi .card-title { margin-bottom: 0; flex-wrap: wrap; gap: 4px 12px; }
+.roi-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.roi-opts .opt { font: 600 13px var(--font); min-height: 36px; padding: 6px 12px 6px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card-2); color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; touch-action: manipulation; }
+.roi-opts .opt::before { content: ''; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--line-2); flex: none; }
+.roi-opts .opt.on { color: var(--text); border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card-2)); }
+.roi-opts .opt.on::before { border-color: var(--ok); background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23111' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat; }
+.roi-prog { display: grid; gap: 6px; }
+.grow-tbl .amort { white-space: nowrap; }
+.roi-tbl td { padding-top: 6px; padding-bottom: 6px; }
+.roi-tbl td.num span { display: block; font-size: 12px; }
+@media (min-width: 641px) { .roi-tbl td.num span { display: inline; } }
+
 /* Bouton réservoir */
 .res-toggle { width: 100%; margin-top: 14px; display: flex; align-items: center; gap: 12px; text-align: left; font: 14px var(--font); color: var(--text); background: var(--card-2); border: 1px solid var(--line-2); border-radius: 12px; padding: 12px 14px; cursor: pointer; min-height: 56px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: border-color .15s, background .15s; }
 .res-toggle:hover { border-color: var(--info); }
@@ -555,6 +569,10 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
   .grow-tbl th.mcol span { display: none; }
   .grow-tbl th:nth-child(4), .grow-tbl td:nth-child(4) { display: none; }
   .grow-tbl { font-size: 13px; }
+  .grow-tbl th, .grow-tbl td { padding-left: 5px; padding-right: 5px; }
+  .grow-tbl .mcol .ico-sm, .grow-tbl th.mcol .ico { width: 24px; height: 24px; }
+  .split > * { min-width: 0; }
+  .grow-tbl .d-only { display: none; }
   .page-head .row .btn { flex: 1; justify-content: center; }
   .yield-grid .big { font-size: 22px; }
 }

@@ -314,6 +314,19 @@ try {
     if (!t.includes('142,105')) throw new Error('rendement affiché avec réservoir : ' + t);
     await click('#gRes');
   });
+  await test('Culture : rentabilité — salle + table + lampe UV = 15 récoltes', async () => {
+    const big = async () => js('return [...document.querySelectorAll("#gRoi .big")].map(e => e.textContent)');
+    let b = await big();
+    if (!b[0].includes('1,070,000') || !b[1].startsWith('15')) throw new Error('rentabilité affichée : ' + b.join(' | '));
+    const t = await text('.planter [data-yield]');
+    if (!t.includes('290,000') || !t.includes('5 récoltes')) throw new Error('rentabilité de la table : ' + t);
+    await click('[data-roi="research"]');
+    b = await big();
+    if (!b[0].includes('390,000') || !b[1].startsWith('6')) throw new Error('sans recherche : ' + b.join(' | '));
+    await click('[data-roi="research"]');
+    expect(await js('return document.querySelector("#gTbl tr[data-combo=uv] .amort").textContent'), '44 réc.', 'Lampe UV amortie en :');
+    await shot('culture-rentabilite');
+  });
   await test('Culture : table, modules et récoltes illustrés', async () => {
     await go('/culture', 600);
     expect(await js('return document.querySelectorAll("#gTbl thead img").length'), 3, 'Icônes modules :');

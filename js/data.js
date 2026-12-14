@@ -198,11 +198,19 @@ window.DATA = (function () {
   /* ---------- Culture ---------- */
   const GROW = {
     baseMin: 60,
+    // buy : prix d'achat (par table), research : coût de recherche Shipments (payé une seule fois)
     mods: [
-      { id: 'fan', name: 'Ventilateur', bonus: 0.12 },
-      { id: 'pump', name: 'Pompe à eau', bonus: 0.14 },
-      { id: 'uv', name: 'Lampe UV', bonus: 0.24 },
+      { id: 'fan', name: 'Ventilateur', bonus: 0.12, buy: 25000, research: 100000 },
+      { id: 'pump', name: 'Pompe à eau', bonus: 0.14, buy: 70000, research: 200000 },
+      { id: 'uv', name: 'Lampe UV', bonus: 0.24, buy: 250000, research: 500000 },
     ],
+    // Achats pour la rentabilité (guides communautaires, déc. 2026 ; la recherche peut varier selon le serveur)
+    // Salle de culture : 6 tables maximum. La table n'est pas fournie avec la salle.
+    costs: {
+      room: { buy: 100000, research: 150000 },
+      table: { buy: 40000, research: 30000 },
+    },
+    maxTables: 6,
     // 6 plantes par table ; les modules ne prennent pas d'emplacement. La plante repousse seule après chaque récolte.
     slots: 6,
     // Sachets par plante et par récolte : 2 à 4, moyenne 3.
@@ -211,9 +219,10 @@ window.DATA = (function () {
     bags: { avg: 3, reservoir: 4.5 },
     // Rareté de la plante = couleur, et prix de revente de base d'un sachet
     strains: [
-      { key: 'unc', color: 'Verte', label: 'Peu commun', price: 4000 },
-      { key: 'epic', color: 'Violette', label: 'Épique', price: 6000 },
-      { key: 'leg', color: 'Orange', label: 'Légendaire', price: 8000 },
+      // bush : prix d'une plante (Growing Bush) chez le Smuggler, si on ne la trouve pas en loot
+      { key: 'unc', color: 'Verte', label: 'Peu commun', price: 4000, bush: 20000 },
+      { key: 'epic', color: 'Violette', label: 'Épique', price: 6000, bush: 30000 },
+      { key: 'leg', color: 'Orange', label: 'Légendaire', price: 8000, bush: 40000 },
     ],
   };
 

@@ -24,6 +24,33 @@
     return { plants: ps.length, bags, cash, bagsH: bags * perHour, cashH: cash * perHour };
   };
   const num = (n, d = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits: d });
+  const fmtH = ms => {
+    const m = Math.max(1, Math.round(ms / 60000));
+    if (m < 60) return m + ' min';
+    const h = Math.floor(m / 60), r = m % 60;
+    return h >= 48 ? `${num(h / 24)} jours` : `${h} h${r ? ' ' + String(r).padStart(2, '0') : ''}`;
+  };
+  const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+
+  /* Rentabilité : ce qu'on a acheté, remboursé par les sachets revendus */
+  const roiOpts = s => ({ room: true, research: true, bushes: false, ...(s.roi || {}) });
+  const modsCost = (mods, research) => mods.reduce((a, id) => { const m = GROW.mods.find(x => x.id === id); return a + (m ? m.buy + (research ? m.research : 0) : 0); }, 0);
+  function investment(s) {
+    const o = roiOpts(s), C = GROW.costs, lines = [];
+    // research : payée une seule fois, quel que soit le nombre d'exemplaires
+    const add = (label, qty, unit, research = 0) => {
+      if (!qty) return;
+      const r = o.research ? research : 0;
+      lines.push({ label, qty, buy: qty * unit, research: r, total: qty * unit + r });
+    };
+    if (o.room) add('Salle de culture', Math.ceil(s.tables.length / GROW.maxTables), C.room.buy, C.room.research);
+    add('Table de culture', s.tables.length, C.table.buy, C.table.research);
+    GROW.mods.forEach(m => add(m.name, s.tables.filter(t => t.mods.includes(m.id)).length, m.buy, m.research));
+    if (o.bushes) GROW.strains.forEach(st => add(`Plante ${st.color.toLowerCase()}`, s.tables.reduce((a, t) => a + plantsOf(t).filter(k => k === st.key).length, 0), st.bush));
+    return { lines, total: lines.reduce((a, l) => a + l.total, 0) };
+  }
+  /* Nombre de récoltes pour rembourser `cost` avec un gain de `perHarvest` par récolte */
+  const harvestsFor = (cost, perHarvest) => cost <= 0 ? 0 : Math.ceil(cost / perHarvest - 1e-9);
 
   const get = () => {
     const s = store.get('grow', null);
@@ -68,12 +95,13 @@
         </div>
         <div class="card yield-sum" id="gSum"></div>
         <div class="grid cols-2" id="gTables"></div>
+        <div class="card roi" id="gRoi"></div>
         <div class="split" style="margin-top:20px">
           <div class="card">
             <h3>Temps de pousse selon les modules</h3>
-            <div class="tbl-wrap"><table class="tbl grow-tbl" id="gTbl"><thead><tr>${GROW.mods.map(m => `<th class="mcol" title="${m.name}">${modImg(m.id, 'ico')}<span>${m.name}</span></th>`).join('')}<th class="num">Réduction</th><th class="num">Durée</th><th class="num" title="Table de 6 plantes de la couleur choisie">Rendement</th></tr></thead><tbody></tbody></table></div>
+            <div class="tbl-wrap"><table class="tbl grow-tbl" id="gTbl"><thead><tr>${GROW.mods.map(m => `<th class="mcol" title="${m.name}">${modImg(m.id, 'ico')}<span>${m.name}</span></th>`).join('')}<th class="num">Réduction</th><th class="num">Durée</th><th class="num" title="Table de 6 plantes de la couleur choisie">Rendement</th><th class="num amort" title="Récoltes nécessaires pour que le gain de vitesse rembourse l'achat des modules">Amorti<span class="d-only"> en</span></th></tr></thead><tbody></tbody></table></div>
             <div class="row small" style="margin-top:8px"><span class="muted">Rendement d'une table de 6 plantes</span><div class="seg" id="gStrain">${GROW.strains.map(s => `<button data-strain="${s.key}"><i class="sw ${'r-' + s.key}"></i>${s.color}s</button>`).join('')}</div></div>
-            <p class="small faint" style="margin:8px 0 0">Données communautaires : base de 60 min mesurée, 30 min tout équipé calculé depuis les données du jeu. Les modules ne prennent pas d'emplacement : plus il y en a, plus la table rapporte.</p>
+            <p class="small faint" style="margin:8px 0 0">Données communautaires : base de 60 min mesurée, 30 min tout équipé calculé depuis les données du jeu. Les modules ne prennent pas d'emplacement : plus il y en a, plus la table rapporte. « Amorti » : nombre de récoltes nécessaires pour que le gain de vitesse rembourse l'achat des modules.</p>
           </div>
           <aside class="stack">
             <div class="card grow-info">
@@ -106,7 +134,13 @@
         el.querySelectorAll('#gStrain button').forEach(b => b.classList.toggle('on', b.dataset.strain === k));
         const rows = combos.map(c => ({ c, y: yieldOf({ mods: c, plants: Array(GROW.slots).fill(k) }, s.reservoir) }));
         const best = Math.max(...rows.map(r => r.y.cashH));
-        $('#gTbl tbody').innerHTML = rows.map(({ c, y }) => `<tr data-combo="${c.join(',')}" class="${y.cashH === best ? 'best' : ''}">${GROW.mods.map(m => `<td class="mcol">${c.includes(m.id) ? modImg(m.id, 'ico-sm') : '<span class="faint">—</span>'}</td>`).join('')}<td class="num mono">${c.length ? `−${Math.round((1 - dur(c) / 3600000) * 100)} %` : "—"}</td><td class="num mono">${fmtDuration(dur(c)).replace(/^00:/, '')}</td><td class="num mono">${App.money(y.cashH)}/h</td></tr>`).join('');
+        const base = rows.find(r => !r.c.length).y, research = roiOpts(s).research;
+        const payback = ({ c, y }) => {
+          if (!c.length) return '<span class="faint">—</span>';
+          const cost = modsCost(c, research), n = harvestsFor(cost, (y.cashH - base.cashH) * dur(c) / 3600000);
+          return `<span title="${App.money(cost)} de modules${research ? ' (recherche comprise)' : ''} remboursés en ${fmtH(n * dur(c))}">${n}<span class="d-only"> réc.</span></span>`;
+        };
+        $('#gTbl tbody').innerHTML = rows.map(({ c, y }) => `<tr data-combo="${c.join(',')}" class="${y.cashH === best ? 'best' : ''}">${GROW.mods.map(m => `<td class="mcol">${c.includes(m.id) ? modImg(m.id, 'ico-sm') : '<span class="faint">—</span>'}</td>`).join('')}<td class="num mono">${c.length ? `−${Math.round((1 - dur(c) / 3600000) * 100)} %` : "—"}</td><td class="num mono">${fmtDuration(dur(c)).replace(/^00:/, '')}</td><td class="num mono">${App.money(y.cashH)}/h</td><td class="num mono amort">${payback({ c, y })}</td></tr>`).join('');
       }
 
       function card(t) {
@@ -165,8 +199,10 @@
       function yieldLine(t) {
         const y = yieldOf(t, get().reservoir);
         if (!y.plants) return '<span class="faint">Ajoutez des plantes pour estimer le rendement.</span>';
+        const cost = GROW.costs.table.buy + modsCost(t.mods, false), n = harvestsFor(cost, y.cash);
         return `<strong>${y.plants}</strong> plante${y.plants > 1 ? 's' : ''} · ≈ ${num(y.bags)} sachets par récolte (${App.money(y.cash)})<br>
-          Rendement : <strong class="mono" style="color:var(--ok)">${App.money(y.cashH)}/h</strong> <span class="muted">· ${num(y.bagsH)} sachets/h</span>`;
+          Rendement : <strong class="mono" style="color:var(--ok)">${App.money(y.cashH)}/h</strong> <span class="muted">· ${num(y.bagsH)} sachets/h</span><br>
+          <span class="muted" title="Prix d'achat de la table et de ses modules, hors recherche et salle">Table${t.mods.length ? ' + modules' : ''} (${App.money(cost)}) rentabilisée en <strong>${plural(n, 'récolte')}</strong></span>`;
       }
       function renderSum() {
         const s = get();
@@ -189,9 +225,41 @@
         </div>`;
       }
 
+      function renderRoi() {
+        const s = get(), o = roiOpts(s), inv = investment(s);
+        const ys = s.tables.map(t => yieldOf(t, s.reservoir));
+        const cashH = ys.reduce((a, y) => a + y.cashH, 0);
+        const running = s.tables.some(t => t.anchor != null);
+        const earned = s.tables.reduce((a, t, i) => a + harvests(t) * ys[i].cash, 0);
+        const chip = (k, label) => `<button type="button" class="opt ${o[k] ? 'on' : ''}" data-roi="${k}" aria-pressed="${o[k]}">${label}</button>`;
+        let body;
+        if (!cashH) body = '<p class="muted" style="margin:0">Ajoutez des plantes sur vos tables pour voir au bout de combien de récoltes l\'achat est remboursé.</p>';
+        else if (!inv.total) body = '<p class="muted" style="margin:0">Rien à rembourser avec ces options : tout est déjà payé.</p>';
+        else {
+          const T = inv.total / cashH * 3600000;
+          const ns = s.tables.filter((t, i) => ys[i].plants).map(t => Math.max(1, Math.ceil(T / dur(t.mods) - 1e-9)));
+          const lo = Math.min(...ns), hi = Math.max(...ns);
+          const pct = Math.min(100, earned / inv.total * 100);
+          body = `<div class="yield-grid">
+              <div><span class="stat"><span class="label">Investissement</span></span><div class="big">${App.money(inv.total)}</div></div>
+              <div><span class="stat"><span class="label">Rentabilisé en</span></span><div class="big" style="color:var(--ok)">${lo === hi ? lo : `${lo}–${hi}`}<span class="unit"> récolte${hi > 1 ? 's' : ''}</span></div></div>
+              <div><span class="stat"><span class="label">Soit environ</span></span><div class="big">${fmtH(T)}</div></div>
+              <div><span class="stat"><span class="label">Bénéfice sur 24 h</span></span><div class="big" style="color:${cashH * 24 >= inv.total ? 'var(--ok)' : 'var(--danger)'}">${App.money(cashH * 24 - inv.total)}</div></div>
+            </div>
+            ${lo !== hi ? '<p class="small faint" style="margin:6px 0 0">Le nombre de récoltes dépend de la table : celles avec plus de modules récoltent plus souvent.</p>' : ''}
+            ${running ? `<div class="roi-prog"><div class="row small" style="justify-content:space-between"><span class="muted">Depuis le démarrage des minuteurs</span><strong class="mono">${App.money(Math.min(earned, inv.total))} / ${App.money(inv.total)} · ${Math.floor(pct)} %</strong></div><div class="progress"><i style="width:${pct}%"></i></div></div>` : ''}
+            <table class="tbl roi-tbl"><tbody>${inv.lines.map(l => `<tr><td>${l.label}${l.qty > 1 ? ` <span class="muted">× ${l.qty}</span>` : ''}</td><td class="num mono">${App.money(l.buy)}${l.research ? `<span class="faint"> + ${App.money(l.research)} recherche</span>` : ''}</td></tr>`).join('')}</tbody></table>`;
+        }
+        $('#gRoi').innerHTML = `
+          <div class="card-title"><h3>Rentabilité</h3><span class="small faint">${plural(s.tables.length, 'table')}, modules et plantes comme configurés ci-dessus</span></div>
+          <div class="roi-opts">${chip('room', 'Salle de culture à acheter')}${chip('research', 'Compter la recherche')}${chip('bushes', 'Plantes achetées au Smuggler')}</div>
+          ${body}
+          <p class="small faint" style="margin:10px 0 0">Prix des guides communautaires : salle ${App.money(GROW.costs.room.buy)} (+ ${App.money(GROW.costs.room.research)} de recherche, ${GROW.maxTables} tables max), table ${App.money(GROW.costs.table.buy)} (+ ${App.money(GROW.costs.table.research)}), ${GROW.mods.map(m => `${m.name.toLowerCase()} ${App.money(m.buy)} (+ ${App.money(m.research)})`).join(', ')}. La recherche n'est payée qu'une fois. Revente au prix de base des sachets${s.reservoir ? ', avec le bonus réservoir' : ''}.</p>`;
+      }
+
       function render() {
         const s = get();
-        renderSum(); renderCombos();
+        renderSum(); renderCombos(); renderRoi();
         $('#gTables').innerHTML = s.tables.map(card).join('');
         const hl = s.tables[0]?.mods.slice().sort().join(',');
         el.querySelectorAll('#gTbl tr[data-combo]').forEach(tr => tr.classList.toggle('hl', tr.dataset.combo.split(',').filter(Boolean).sort().join(',') === hl));
@@ -207,6 +275,8 @@
       el.addEventListener('click', e => {
         const c = e.target.closest('[data-id]');
         const sb = e.target.closest('[data-strain]');
+        const ro = e.target.closest('[data-roi]');
+        if (ro) { const s = get(); const o = roiOpts(s); o[ro.dataset.roi] = !o[ro.dataset.roi]; s.roi = o; put(s); return render(); }
         if (e.target.closest('#gRes')) { const s = get(); s.reservoir = !s.reservoir; put(s); render(); App.toast(s.reservoir ? 'Réservoir activé : +50 % de sachets' : 'Réservoir désactivé'); return; }
         if (sb) { const s = get(); s.strain = sb.dataset.strain; put(s); return renderCombos(); }
         const t = e.target.closest('[data-mod],[data-plant],[data-harvest],[data-del],[data-pslot],[data-fillp],[data-brush]');
@@ -249,7 +319,7 @@
           const c = el.querySelector(`[data-id="${t.id}"]`);
           if (!c || t.anchor == null) return;
           const p = prog(t), C = 2 * Math.PI * 64, h = harvests(t);
-          if (String(h) !== c.dataset.h) { c.dataset.h = h; c.querySelector('[data-count]').innerHTML = countLine(t, h); c.querySelector('[data-next]').textContent = fmtTime(Date.now() + remaining(t)); }
+          if (String(h) !== c.dataset.h) { c.dataset.h = h; renderRoi(); c.querySelector('[data-count]').innerHTML = countLine(t, h); c.querySelector('[data-next]').textContent = fmtTime(Date.now() + remaining(t)); }
           c.querySelector('[data-rem]').textContent = fmtDuration(remaining(t)).replace(/^00:/, '');
           c.querySelector('.ring .sub').textContent = Math.floor(p * 100) + ' %';
           c.querySelector('.fg').setAttribute('stroke-dashoffset', C * (1 - p));
