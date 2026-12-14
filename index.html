@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planque — Outils ROB RUN en français</title>
+  <meta name="description" content="Outils et guides en français pour ROB RUN : table de collection, décodeur, Shipments, clés et coffres, culture, wipe et joueurs connectés.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    (function () {
+      try {
+        var t = JSON.parse(localStorage.getItem('robrunfr:theme'));
+        if (t) document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#view">Aller au contenu</a>
+
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="Accueil">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M16 11v3M16 18v3M11 16h3M18 16h3" stroke="currentColor" stroke-width="2"/></svg>
+      <span>Planque<small>ROB RUN · FR</small></span>
+    </a>
+    <nav class="mainnav" id="mainnav" aria-label="Navigation principale"></nav>
+    <div class="topbar-actions">
+      <button class="search-btn" id="openPalette" type="button" aria-label="Rechercher (Ctrl+K)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Rechercher</span><kbd>Ctrl K</kbd>
+      </button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Changer de thème" title="Thème clair / sombre">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <footer class="footer">
+    <div>
+      <strong>Planque</strong> est un site de fans non officiel de ROB RUN, sans lien avec le studio Kefir.
+      Les chiffres viennent des annonces officielles, de la communauté et de vérifications en jeu : ils peuvent changer à chaque mise à jour.
+    </div>
+    <div class="footer-links">
+      <a href="#/parametres">Paramètres & sauvegarde</a>
+      <a href="https://store.steampowered.com/app/4262460/ROB_RUN/" target="_blank" rel="noopener">Page Steam</a>
+      <span>Vos données restent dans votre navigateur.</span>
+    </div>
+  </footer>
+
+  <!-- Widget flottant : minuteurs actifs -->
+  <aside class="dock" id="dock" aria-live="polite"></aside>
+
+  <!-- Palette de commandes -->
+  <div class="palette-backdrop" id="palette" hidden>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Recherche">
+      <input id="paletteInput" type="text" placeholder="Outil, objet de collection, bâtiment…" autocomplete="off" spellcheck="false">
+      <ul id="paletteList" role="listbox"></ul>
+      <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> naviguer</span><span><kbd>Entrée</kbd> ouvrir</span><span><kbd>Échap</kbd> fermer</span></div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/images.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/tools/collection.js"></script>
+  <script src="js/tools/decoder.js"></script>
+  <script src="js/tools/shipments.js"></script>
+  <script src="js/tools/keys.js"></script>
+  <script src="js/tools/grow.js"></script>
+  <script src="js/tools/players.js"></script>
+  <script src="js/tools/wipe.js"></script>
+  <script src="js/pages.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
