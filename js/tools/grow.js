@@ -179,10 +179,14 @@
             <div><span class="stat"><span class="label">Plantes</span></span><div class="big">${tot.plants}<span class="unit"> sur ${s.tables.length} table${s.tables.length > 1 ? 's' : ''}</span></div></div>
             <div><span class="stat"><span class="label">Sur 24 h</span></span><div class="big">${App.money(tot.cashH * 24)}</div></div>
           </div>
-          <div class="row small" style="margin-top:10px;justify-content:space-between">
-            <label class="switch"><input type="checkbox" id="gRes" ${s.reservoir ? 'checked' : ''}> Base à côté d'un Réservoir, zone niveau 2 ou 3 (+50 % de sachets en moyenne)</label>
-            <span class="faint">Estimation : ~${GROW.bags.avg} sachets par plante et par récolte (${num(GROW.bags.reservoir, 2)} à côté d'un réservoir), au prix de revente de base (${GROW.strains.map(x => `${x.color.toLowerCase()} ${App.money(x.price)}`).join(', ')}), sans interruption entre deux récoltes.</span>
-          </div>`;
+          <button type="button" class="res-toggle ${s.reservoir ? 'on' : ''}" id="gRes" aria-pressed="${!!s.reservoir}">
+            <span class="res-ico" aria-hidden="true">💧</span>
+            <span class="res-txt"><strong>Réservoir à côté de ma base</strong><span>Zone niveau 2 ou 3 · 50 % de chances d'une récolte en plus</span></span>
+            <span class="res-badge">${s.reservoir ? 'Activé · +50 %' : '+50 %'}</span>
+            <span class="res-sw" aria-hidden="true"></span>
+          </button>
+          <p class="small faint res-note">Estimation : ~${num(s.reservoir ? GROW.bags.reservoir : GROW.bags.avg)} sachets par plante et par récolte${s.reservoir ? ` (${GROW.bags.avg} sans réservoir)` : ` (${num(GROW.bags.reservoir)} avec réservoir)`}, au prix de revente de base (${GROW.strains.map(x => `${x.color.toLowerCase()} ${App.money(x.price)}`).join(', ')}), sans interruption entre deux récoltes.</p>
+        </div>`;
       }
 
       function render() {
@@ -203,6 +207,7 @@
       el.addEventListener('click', e => {
         const c = e.target.closest('[data-id]');
         const sb = e.target.closest('[data-strain]');
+        if (e.target.closest('#gRes')) { const s = get(); s.reservoir = !s.reservoir; put(s); render(); App.toast(s.reservoir ? 'Réservoir activé : +50 % de sachets' : 'Réservoir désactivé'); return; }
         if (sb) { const s = get(); s.strain = sb.dataset.strain; put(s); return renderCombos(); }
         const t = e.target.closest('[data-mod],[data-plant],[data-harvest],[data-del],[data-pslot],[data-fillp],[data-brush]');
         if (!c || !t) return;
@@ -224,7 +229,6 @@
         }
       });
       el.addEventListener('change', e => {
-        if (e.target.id === 'gRes') { const s = get(); s.reservoir = e.target.checked; put(s); return render(); }
         const c = e.target.closest('[data-id]');
         if (!c) return;
         if (e.target.hasAttribute('data-sync')) update(c.dataset.id, x => { const h = harvests(x); x.p0 = h + +e.target.value / 100; x.anchor = Date.now(); x.nh = h; });
