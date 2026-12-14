@@ -308,6 +308,12 @@ try {
     expect(await js('return document.querySelector("#gTbl tr.best").dataset.combo'), 'fan,pump,uv', 'Meilleure combinaison :');
     await shot('culture-rendement');
   });
+  await test('Culture : base à côté d’un réservoir = +50 % (142 105 $/h)', async () => {
+    await click('#gRes');
+    const t = await text('.planter [data-yield]');
+    if (!t.includes('142,105')) throw new Error('rendement affiché avec réservoir : ' + t);
+    await click('#gRes');
+  });
   await test('Culture : table, modules et récoltes illustrés', async () => {
     await go('/culture', 600);
     expect(await js('return document.querySelectorAll("#gTbl thead img").length'), 3, 'Icônes modules :');

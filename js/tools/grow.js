@@ -13,7 +13,7 @@
   const remaining = (t, now = Date.now()) => (1 - prog(t, now)) * dur(t.mods);
   const newTable = i => ({ id: Math.random().toString(36).slice(2, 8), name: 'Table ' + i, mods: [], plants: [], anchor: null, p0: 0, nh: 0 });
 
-  /* Rendement : 6 plantes par table (les modules ne prennent pas d'emplacement), ~3 sachets chacune (3,75 avec réservoir) */
+  /* Rendement : 6 plantes par table (les modules ne prennent pas d'emplacement), ~3 sachets chacune (4,5 à côté d'un réservoir) */
   const ST = Object.fromEntries(GROW.strains.map((s, i) => [s.key, { ...s, img: (IC.harvest || [])[i] }]));
   const plantsOf = t => (t.plants || []).slice(0, GROW.slots);
   const yieldOf = (t, reservoir) => {
@@ -83,7 +83,7 @@
                 <li><strong>6</strong> plantes par table ; les modules ne prennent pas de place</li>
                 <li>Pas besoin de replanter : la plante repousse après chaque récolte</li>
                 <li><strong>2 à 4</strong> sachets par plante et par récolte (3 en moyenne)</li>
-                <li>Un <strong>réservoir</strong> dans votre base donne 50 % de chances d'une récolte bonus (1 à 2 sachets)</li>
+                <li>Base à côté d'un <strong>Réservoir</strong> (Rivertown, zone niveau 2 ; Highlands, niveau 3) : 50 % de chances d'une récolte supplémentaire, soit <strong>+50 %</strong> de sachets en moyenne</li>
               </ul>
             </div>
             <div class="card">
@@ -180,8 +180,8 @@
             <div><span class="stat"><span class="label">Sur 24 h</span></span><div class="big">${App.money(tot.cashH * 24)}</div></div>
           </div>
           <div class="row small" style="margin-top:10px;justify-content:space-between">
-            <label class="switch"><input type="checkbox" id="gRes" ${s.reservoir ? 'checked' : ''}> Réservoir dans ma base (+25 % de sachets en moyenne)</label>
-            <span class="faint">Estimation : ~${GROW.bags.avg} sachets par plante et par récolte (${num(GROW.bags.reservoir, 2)} avec réservoir), au prix de revente de base (${GROW.strains.map(x => `${x.color.toLowerCase()} ${App.money(x.price)}`).join(', ')}), sans interruption entre deux récoltes.</span>
+            <label class="switch"><input type="checkbox" id="gRes" ${s.reservoir ? 'checked' : ''}> Base à côté d'un Réservoir, zone niveau 2 ou 3 (+50 % de sachets en moyenne)</label>
+            <span class="faint">Estimation : ~${GROW.bags.avg} sachets par plante et par récolte (${num(GROW.bags.reservoir, 2)} à côté d'un réservoir), au prix de revente de base (${GROW.strains.map(x => `${x.color.toLowerCase()} ${App.money(x.price)}`).join(', ')}), sans interruption entre deux récoltes.</span>
           </div>`;
       }
 

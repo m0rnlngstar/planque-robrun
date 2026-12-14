@@ -205,8 +205,10 @@ window.DATA = (function () {
     ],
     // 6 plantes par table ; les modules ne prennent pas d'emplacement. La plante repousse seule après chaque récolte.
     slots: 6,
-    // Sachets par plante et par récolte : 2 à 4, moyenne 3 ; 3,75 avec un réservoir dans la base
-    bags: { avg: 3, reservoir: 3.75 },
+    // Sachets par plante et par récolte : 2 à 4, moyenne 3.
+    // Base voisine d'un Réservoir (Rivertown, zone niveau 2 ; Highlands, niveau 3) : 50 % de chances
+    // d'une récolte supplémentaire, soit +50 % en moyenne → 4,5 sachets
+    bags: { avg: 3, reservoir: 4.5 },
     // Rareté de la plante = couleur, et prix de revente de base d'un sachet
     strains: [
       { key: 'unc', color: 'Verte', label: 'Peu commun', price: 4000 },
