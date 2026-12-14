@@ -101,7 +101,7 @@
             <h3>Temps de pousse selon les modules</h3>
             <div class="tbl-wrap"><table class="tbl grow-tbl" id="gTbl"><thead><tr>${GROW.mods.map(m => `<th class="mcol" title="${m.name}">${modImg(m.id, 'ico')}<span>${m.name}</span></th>`).join('')}<th class="num">Réduction</th><th class="num">Durée</th><th class="num" title="Table de 6 plantes de la couleur choisie">Rendement</th><th class="num amort" title="Récoltes nécessaires pour que le gain de vitesse rembourse l'achat des modules">Amorti<span class="d-only"> en</span></th></tr></thead><tbody></tbody></table></div>
             <div class="row small" style="margin-top:8px"><span class="muted">Rendement d'une table de 6 plantes</span><div class="seg" id="gStrain">${GROW.strains.map(s => `<button data-strain="${s.key}"><i class="sw ${'r-' + s.key}"></i>${s.color}s</button>`).join('')}</div></div>
-            <p class="small faint" style="margin:8px 0 0">Données communautaires : base de 60 min mesurée, 30 min tout équipé calculé depuis les données du jeu. Les modules ne prennent pas d'emplacement : plus il y en a, plus la table rapporte. « Amorti » : nombre de récoltes nécessaires pour que le gain de vitesse rembourse l'achat des modules.</p>
+            <p class="small faint" style="margin:8px 0 0">Données communautaires : base de 60 min mesurée, 30 min tout équipé calculé depuis les données du jeu. Les modules ne prennent pas d'emplacement : plus il y en a, plus la table rapporte.<span class="roi-only"> « Amorti » : nombre de récoltes nécessaires pour que le gain de vitesse rembourse l'achat des modules.</span></p>
           </div>
           <aside class="stack">
             <div class="card grow-info">
@@ -201,8 +201,8 @@
         if (!y.plants) return '<span class="faint">Ajoutez des plantes pour estimer le rendement.</span>';
         const cost = GROW.costs.table.buy + modsCost(t.mods, false), n = harvestsFor(cost, y.cash);
         return `<strong>${y.plants}</strong> plante${y.plants > 1 ? 's' : ''} · ≈ ${num(y.bags)} sachets par récolte (${App.money(y.cash)})<br>
-          Rendement : <strong class="mono" style="color:var(--ok)">${App.money(y.cashH)}/h</strong> <span class="muted">· ${num(y.bagsH)} sachets/h</span><br>
-          <span class="muted" title="Prix d'achat de la table et de ses modules, hors recherche et salle">Table${t.mods.length ? ' + modules' : ''} (${App.money(cost)}) rentabilisée en <strong>${plural(n, 'récolte')}</strong></span>`;
+          Rendement : <strong class="mono" style="color:var(--ok)">${App.money(y.cashH)}/h</strong> <span class="muted">· ${num(y.bagsH)} sachets/h</span><span class="roi-only"><br>
+          <span class="muted" title="Prix d'achat de la table et de ses modules, hors recherche et salle">Table${t.mods.length ? ' + modules' : ''} (${App.money(cost)}) rentabilisée en <strong>${plural(n, 'récolte')}</strong></span></span>`;
       }
       function renderSum() {
         const s = get();
@@ -227,6 +227,14 @@
 
       function renderRoi() {
         const s = get(), o = roiOpts(s), inv = investment(s);
+        el.classList.toggle('roi-on', !!s.showRoi);
+        if (!s.showRoi) {
+          $('#gRoi').innerHTML = `<button type="button" class="roi-head" data-roi-toggle aria-expanded="false">
+            <span class="res-ico" aria-hidden="true">📊</span>
+            <span class="res-txt"><strong>Rentabilité</strong><span>Au bout de combien de récoltes la salle, les tables et les modules sont remboursés</span></span>
+            <span class="roi-more">Afficher</span></button>`;
+          return;
+        }
         const ys = s.tables.map(t => yieldOf(t, s.reservoir));
         const cashH = ys.reduce((a, y) => a + y.cashH, 0);
         const running = s.tables.some(t => t.anchor != null);
@@ -251,7 +259,7 @@
             <table class="tbl roi-tbl"><tbody>${inv.lines.map(l => `<tr><td>${l.label}${l.qty > 1 ? ` <span class="muted">× ${l.qty}</span>` : ''}</td><td class="num mono">${App.money(l.buy)}${l.research ? `<span class="faint"> + ${App.money(l.research)} recherche</span>` : ''}</td></tr>`).join('')}</tbody></table>`;
         }
         $('#gRoi').innerHTML = `
-          <div class="card-title"><h3>Rentabilité</h3><span class="small faint">${plural(s.tables.length, 'table')}, modules et plantes comme configurés ci-dessus</span></div>
+          <div class="card-title"><div><h3>Rentabilité</h3><span class="small faint">${plural(s.tables.length, 'table')}, modules et plantes comme configurés ci-dessus</span></div><button type="button" class="btn sm ghost" data-roi-toggle aria-expanded="true">Masquer</button></div>
           <div class="roi-opts">${chip('room', 'Salle de culture à acheter')}${chip('research', 'Compter la recherche')}${chip('bushes', 'Plantes achetées au Smuggler')}</div>
           ${body}
           <p class="small faint" style="margin:10px 0 0">Prix des guides communautaires : salle ${App.money(GROW.costs.room.buy)} (+ ${App.money(GROW.costs.room.research)} de recherche, ${GROW.maxTables} tables max), table ${App.money(GROW.costs.table.buy)} (+ ${App.money(GROW.costs.table.research)}), ${GROW.mods.map(m => `${m.name.toLowerCase()} ${App.money(m.buy)} (+ ${App.money(m.research)})`).join(', ')}. La recherche n'est payée qu'une fois. Revente au prix de base des sachets${s.reservoir ? ', avec le bonus réservoir' : ''}.</p>`;
@@ -275,6 +283,7 @@
       el.addEventListener('click', e => {
         const c = e.target.closest('[data-id]');
         const sb = e.target.closest('[data-strain]');
+        if (e.target.closest('[data-roi-toggle]')) { const s = get(); s.showRoi = !s.showRoi; put(s); return render(); }
         const ro = e.target.closest('[data-roi]');
         if (ro) { const s = get(); const o = roiOpts(s); o[ro.dataset.roi] = !o[ro.dataset.roi]; s.roi = o; put(s); return render(); }
         if (e.target.closest('#gRes')) { const s = get(); s.reservoir = !s.reservoir; put(s); render(); App.toast(s.reservoir ? 'Réservoir activé : +50 % de sachets' : 'Réservoir désactivé'); return; }

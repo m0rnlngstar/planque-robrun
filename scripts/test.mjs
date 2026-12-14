@@ -315,6 +315,8 @@ try {
     await click('#gRes');
   });
   await test('Culture : rentabilité — salle + table + lampe UV = 15 récoltes', async () => {
+    expect(await js('return !!document.querySelector("#gRoi .big") || getComputedStyle(document.querySelector("#gTbl th.amort")).display'), 'none', 'Rentabilité masquée par défaut :');
+    await click('[data-roi-toggle]');
     const big = async () => js('return [...document.querySelectorAll("#gRoi .big")].map(e => e.textContent)');
     let b = await big();
     if (!b[0].includes('1,070,000') || !b[1].startsWith('15')) throw new Error('rentabilité affichée : ' + b.join(' | '));
@@ -326,6 +328,8 @@ try {
     await click('[data-roi="research"]');
     expect(await js('return document.querySelector("#gTbl tr[data-combo=uv] .amort").textContent'), '44 réc.', 'Lampe UV amortie en :');
     await shot('culture-rentabilite');
+    await click('[data-roi-toggle]');
+    expect(await js('return !!document.querySelector("#gRoi .big")'), false, 'Rentabilité de nouveau masquée :');
   });
   await test('Culture : table, modules et récoltes illustrés', async () => {
     await go('/culture', 600);
