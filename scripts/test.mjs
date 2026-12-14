@@ -109,7 +109,7 @@ try {
 
   console.log(C.b('Pages'));
   const routes = [['/', /ROB RUN/], ['/outils', /Tous les outils/], ['/collection', /Table de collection/], ['/decodeur', /décodeurs/],
-    ['/shipments', /Shipments/], ['/cles', /Clés/], ['/culture', /culture/], ['/joueurs', /Joueurs/], ['/wipe', /wipe/], ['/parametres', /Paramètres/]];
+    ['/shipments', /Shipments/], ['/armes', /Armes/], ['/cles', /Clés/], ['/culture', /culture/], ['/joueurs', /Joueurs/], ['/wipe', /wipe/], ['/parametres', /Paramètres/]];
   for (const [r, h1] of routes) {
     await test(`#${r} s'affiche`, async () => {
       await go(r);
@@ -221,6 +221,33 @@ try {
     expect(await text('#toasts'), /Récolte prête/);
     expect(await text('[data-rem]'), /^(29:[45]\d|30:00)$/);
     expect(await text('[data-count]'), /^1 récolte/);
+  });
+
+  console.log(C.b('\nArmes'));
+  await test('Armes : 1 M$, armure moyenne, au contact → TAG-12K en tête', async () => {
+    await js('localStorage.removeItem("robrunfr:weapons")'); await go('/armes', 500);
+    await click('[data-budget="1000000"]');
+    expect(await text('#wPodium .w-pick:first-child h3'), 'TAG-12K Mk1');
+    expect(await js('return [...document.querySelectorAll("#wList .w-card h3")].every(h => !/PDW90|LM 249/.test(h.textContent))'), true, 'Armes de butin exclues :');
+  });
+  await test('Armes : à 60 m, plus de fusil à pompe ni de mitraillette', async () => {
+    await click('[data-dist="60"]');
+    expect(await js('return [...document.querySelectorAll("#wList .w-card")].every(c => /Fusil d.assaut/.test(c.textContent))'), true);
+  });
+  await test('Armes : « déjà débloquée » → coût = achat seul', async () => {
+    await click('[data-dist="0"]'); await click('[data-budget="10000"]');
+    expect(await text('#wPodium .w-pick:first-child h3'), 'DP-9 Mk1');
+    await click('[data-budget="0"]');
+    await js('const c = document.getElementById("wAllMk"); c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true }));');
+    await click('[data-unlock="kl-545-mk1"]'); await click('[data-budget="10000"]');
+    expect(await js('return !!document.querySelector("#wList #w-kl-545-mk1")'), true, 'KL-545 Mk1 (6 000 $) dans un budget de 10 000 $ :');
+  });
+  await test('Armes : comparateur à 3 armes, meilleur temps en vert', async () => {
+    await click('[data-budget="0"]');
+    for (const id of ['tag-12k-mk1', 'kl-545-mk1', 'star-h-mk1']) await click(`#w-${id} [data-cmp]`);
+    expect(await js('return document.querySelectorAll("#wCmp thead th").length'), 4, 'Colonnes :');
+    expect(await text('#wCmp tbody tr:first-child td.best'), /0,5 s/);
+    await shot('armes');
   });
 
   console.log(C.b('\nWipe'));
@@ -359,12 +386,47 @@ try {
   });
   await test('Affichage mobile (390 px) sans débordement horizontal', async () => {
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-    for (const r of ['/', '/collection', '/decodeur', '/shipments', '/cles', '/culture', '/wipe']) {
+    for (const r of ['/', '/collection', '/decodeur', '/shipments', '/armes', '/cles', '/culture', '/wipe']) {
       await go(r, 600);
       const over = await js('return document.documentElement.scrollWidth - window.innerWidth');
       if (over > 2) throw new Error(`#${r} déborde de ${over}px`);
+      if (r !== '/') await shot('mobile' + r.replace('/', '-'));
     }
     await go('/', 800); await shot('mobile-accueil');
+  });
+  await test('Mobile : carte zoomée en pinçant à deux doigts', async () => {
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await js('localStorage.removeItem("robrunfr:keys")'); await go('/cles', 1200);
+    await js('document.getElementById("kViewer").scrollIntoView({ block: "center" })'); await sleep(300);
+    const r = await js('const r = document.getElementById("kViewer").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }');
+    const touch = (type, pts) => send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+    await touch('touchStart', [[r.x - 40, r.y], [r.x + 40, r.y]]);
+    for (let i = 1; i <= 6; i++) { await touch('touchMove', [[r.x - 40 - i * 10, r.y], [r.x + 40 + i * 10, r.y]]); await sleep(16); }
+    await touch('touchEnd', []);
+    const k = await js('return +getComputedStyle(document.getElementById("kInner")).getPropertyValue("--k")');
+    if (!(k > 2.2 && k < 2.8)) throw new Error('zoom après pincement = ' + k + ' (attendu ≈ 2,5)');
+  });
+  await test('Mobile : toucher un point → barre « Mini Drill » en bas', async () => {
+    await click('[data-zoom="reset"]'); await sleep(200);
+    const p = await js('const r = document.querySelector("#kInner [data-pin=\\"pm-police\\"]").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }');
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y, id: 0 }] });
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(400);
+    expect(await js('return getComputedStyle(document.getElementById("kBar")).display'), 'flex', 'Barre :');
+    expect(await text('#kBarN'), '3');
+    await shot('mobile-cles');
+  });
+  await test('Mobile : culture — pinceau violet sur un emplacement', async () => {
+    await js('localStorage.removeItem("robrunfr:grow")'); await go('/culture', 600);
+    await click('.planter [data-brush="epic"]');
+    await click('.planter [data-pslot="2"]');
+    expect(await js('return document.querySelector(".planter [data-pslot=\\"2\\"]").className.includes("r-epic")'), true, 'Emplacement violet :');
+    await click('.planter [data-pslot="2"]');
+    expect(await js('return document.querySelector(".planter [data-pslot=\\"2\\"]").className.includes("on")'), false, 'Retouché → vide :');
+    const over = await js('return document.documentElement.scrollWidth - window.innerWidth');
+    if (over > 2) throw new Error('la page culture déborde de ' + over + 'px');
+    await shot('mobile-culture');
+    await send('Emulation.setTouchEmulationEnabled', { enabled: false });
     await send('Emulation.clearDeviceMetricsOverride');
   });
 } catch (e) {

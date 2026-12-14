@@ -15,7 +15,6 @@
 
   /* Rendement : 6 plantes par table (les modules ne prennent pas d'emplacement), ~3 sachets chacune (3,75 avec réservoir) */
   const ST = Object.fromEntries(GROW.strains.map((s, i) => [s.key, { ...s, img: (IC.harvest || [])[i] }]));
-  const ORDER = ['', ...GROW.strains.map(s => s.key)];
   const plantsOf = t => (t.plants || []).slice(0, GROW.slots);
   const yieldOf = (t, reservoir) => {
     const per = reservoir ? GROW.bags.reservoir : GROW.bags.avg;
@@ -72,7 +71,7 @@
         <div class="split" style="margin-top:20px">
           <div class="card">
             <h3>Temps de pousse selon les modules</h3>
-            <table class="tbl grow-tbl" id="gTbl"><thead><tr>${GROW.mods.map(m => `<th class="mcol" title="${m.name}">${modImg(m.id, 'ico')}<span>${m.name}</span></th>`).join('')}<th class="num">Réduction</th><th class="num">Durée</th><th class="num" title="Table de 6 plantes de la couleur choisie">Rendement</th></tr></thead><tbody></tbody></table>
+            <div class="tbl-wrap"><table class="tbl grow-tbl" id="gTbl"><thead><tr>${GROW.mods.map(m => `<th class="mcol" title="${m.name}">${modImg(m.id, 'ico')}<span>${m.name}</span></th>`).join('')}<th class="num">Réduction</th><th class="num">Durée</th><th class="num" title="Table de 6 plantes de la couleur choisie">Rendement</th></tr></thead><tbody></tbody></table></div>
             <div class="row small" style="margin-top:8px"><span class="muted">Rendement d'une table de 6 plantes</span><div class="seg" id="gStrain">${GROW.strains.map(s => `<button data-strain="${s.key}"><i class="sw ${'r-' + s.key}"></i>${s.color}s</button>`).join('')}</div></div>
             <p class="small faint" style="margin:8px 0 0">Données communautaires : base de 60 min mesurée, 30 min tout équipé calculé depuis les données du jeu. Les modules ne prennent pas d'emplacement : plus il y en a, plus la table rapporte.</p>
           </div>
@@ -112,37 +111,40 @@
 
       function card(t) {
         const p = prog(t), rem = remaining(t), running = t.anchor != null, h = harvests(t);
-        const C = 2 * Math.PI * 64;
+        const C = 2 * Math.PI * 64, brush = t.brush || 'unc';
         return `<div class="card planter" data-id="${t.id}" data-h="${h}">
           <div class="card-title">
-            <input type="text" value="${esc(t.name)}" data-rename style="font:600 16px var(--display);background:transparent;border-color:transparent;padding:4px 6px;margin-left:-6px">
-            <button class="btn sm ghost" data-del title="Supprimer la table">✕</button>
+            <input type="text" value="${esc(t.name)}" data-rename aria-label="Nom de la table" class="pl-name">
+            <button class="btn sm ghost" data-del title="Supprimer la table" aria-label="Supprimer la table">✕</button>
           </div>
-          <div class="row" style="gap:18px;align-items:center;flex-wrap:nowrap">
+          <div class="pl-top">
             <div class="ring-wrap">${modImg('table', 'ring-img')}<svg class="ring" viewBox="0 0 150 150">
               <circle class="bg" cx="75" cy="75" r="64"/>
               <circle class="fg" cx="75" cy="75" r="64" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}"/>
               <text x="75" y="76" data-rem>${running ? fmtDuration(rem).replace(/^00:/, '') : '—'}</text>
               <text class="sub" x="75" y="96">${running ? Math.floor(p * 100) + ' %' : 'à l\'arrêt'}</text>
             </svg></div>
-            <div class="stack" style="flex:1;min-width:0">
-              <div class="mods">${GROW.mods.map(m => `<button class="mod ${t.mods.includes(m.id) ? 'on' : ''}" data-mod="${m.id}">${modImg(m.id, 'ico-xs')}${m.name} −${Math.round(m.bonus * 100)}%</button>`).join('')}</div>
-              <div class="plants">${plantSlots(t)}</div>
-              <div class="row" style="gap:6px">${GROW.strains.map(s => `<button class="btn sm" data-fillp="${s.key}"><i class="sw ${'r-' + s.key}"></i>${s.color}s</button>`).join('')}<button class="btn sm ghost" data-fillp="">Vider</button></div>
+            <div class="pl-info">
+              <div class="small muted">Un cycle : <strong class="mono">${fmtDuration(dur(t.mods)).replace(/^00:/, '')}</strong></div>
+              ${running ? `<div class="small muted">Prochaine récolte à <strong data-next>${fmtTime(Date.now() + rem)}</strong></div><div class="small" data-count>${countLine(t, h)}</div>` : '<div class="small faint">À l\'arrêt</div>'}
               <div class="yield small" data-yield>${yieldLine(t)}</div>
-              <div class="small muted">Un cycle : <strong class="mono">${fmtDuration(dur(t.mods)).replace(/^00:/, '')}</strong>${running ? ` · prochaine récolte à <strong data-next>${fmtTime(Date.now() + rem)}</strong>` : ''}</div>
-              ${running ? `<div class="small" data-count>${countLine(t, h)}</div>` : ''}
-              <div class="row">
-                ${running ? `<button class="btn ghost" data-harvest>⏹ Arrêter</button><button class="btn sm ghost" data-plant title="Remettre le compteur à zéro, cycle en cours compris">↺ Recommencer</button>`
-                  : `<button class="btn primary" data-plant>🌱 Planté maintenant</button>`}
-              </div>
-              <div class="small faint">La plante repousse toute seule après chaque récolte : pas besoin de replanter.</div>
-              <details><summary class="small muted" style="cursor:pointer">Plante déjà en cours ? Régler l'avancement du cycle</summary>
-                <input type="range" min="0" max="99" value="${Math.floor(p * 100)}" data-sync>
-                <div class="small faint">Faites glisser jusqu'au pourcentage affiché en jeu, puis relâchez.</div>
-              </details>
             </div>
           </div>
+          <div class="pl-label">Modules</div>
+          <div class="mods">${GROW.mods.map(m => `<button class="mod ${t.mods.includes(m.id) ? 'on' : ''}" data-mod="${m.id}" aria-pressed="${t.mods.includes(m.id)}">${modImg(m.id, 'ico-sm')}<span>${m.name}</span><b>−${Math.round(m.bonus * 100)} %</b></button>`).join('')}</div>
+          <div class="pl-label">Plantes <span class="faint">· choisissez une couleur puis touchez les emplacements</span></div>
+          <div class="brush">${GROW.strains.map(st => `<button class="${'r-' + st.key} ${brush === st.key ? 'on' : ''}" data-brush="${st.key}"><i class="sw"></i>${st.color}</button>`).join('')}</div>
+          <div class="plants">${plantSlots(t)}</div>
+          <div class="row pl-fill"><button class="btn sm" data-fillp="${brush}">Tout en ${ST[brush].color.toLowerCase()}</button><button class="btn sm ghost" data-fillp="">Vider</button></div>
+          <div class="pl-actions">
+            ${running ? `<button class="btn ghost" data-harvest>⏹ Arrêter</button><button class="btn ghost" data-plant title="Remettre le compteur à zéro, cycle en cours compris">↺ Recommencer</button>`
+              : `<button class="btn primary" data-plant>🌱 Planté maintenant</button>`}
+          </div>
+          <div class="small faint">La plante repousse toute seule après chaque récolte : pas besoin de replanter.</div>
+          <details><summary class="small muted">Plante déjà en cours ? Régler l'avancement du cycle</summary>
+            <input type="range" min="0" max="99" value="${Math.floor(p * 100)}" data-sync aria-label="Avancement du cycle en %">
+            <div class="small faint">Faites glisser jusqu'au pourcentage affiché en jeu, puis relâchez.</div>
+          </details>
         </div>`;
       }
 
@@ -151,7 +153,7 @@
         let h = '';
         for (let i = 0; i < GROW.slots; i++) {
           const k = ps[i] || '', s = ST[k];
-          h += `<button class="pslot ${k ? 'r-' + k + ' on' : ''}" data-pslot="${i}" title="${s ? `Plante ${s.color.toLowerCase()} (${s.label}) · sachet ${App.money(s.price)}` : 'Emplacement vide : cliquez pour planter'}">${s ? App.gameImg(s.img, 'ico-sm') : '+'}</button>`;
+          h += `<button class="pslot ${k ? 'r-' + k + ' on' : ''}" data-pslot="${i}" aria-label="Emplacement ${i + 1} : ${s ? `plante ${s.color.toLowerCase()}` : 'vide'}" title="${s ? `Plante ${s.color.toLowerCase()} (${s.label}) · sachet ${App.money(s.price)}` : 'Emplacement vide'}">${s ? App.gameImg(s.img, 'ico-sm') : '+'}</button>`;
         }
         return h;
       }
@@ -202,10 +204,12 @@
         const c = e.target.closest('[data-id]');
         const sb = e.target.closest('[data-strain]');
         if (sb) { const s = get(); s.strain = sb.dataset.strain; put(s); return renderCombos(); }
-        const t = e.target.closest('[data-mod],[data-plant],[data-harvest],[data-del],[data-pslot],[data-fillp]');
+        const t = e.target.closest('[data-mod],[data-plant],[data-harvest],[data-del],[data-pslot],[data-fillp],[data-brush]');
         if (!c || !t) return;
         const id = c.dataset.id;
-        if (t.dataset.pslot) update(id, x => { x.plants = x.plants || []; const i = +t.dataset.pslot; x.plants[i] = ORDER[(ORDER.indexOf(x.plants[i] || '') + 1) % ORDER.length]; });
+        if (t.dataset.brush) update(id, x => { x.brush = t.dataset.brush; });
+        // Pinceau : l'emplacement prend la couleur choisie ; le retoucher le vide
+        else if (t.dataset.pslot) update(id, x => { x.plants = x.plants || []; const i = +t.dataset.pslot, b = x.brush || 'unc'; x.plants[i] = x.plants[i] === b ? '' : b; });
         else if (t.dataset.fillp != null) update(id, x => { x.plants = Array(GROW.slots).fill(t.dataset.fillp); });
         else if (t.dataset.mod) update(id, x => {
           if (x.anchor != null) { x.p0 = total(x); x.anchor = Date.now(); }
@@ -218,12 +222,6 @@
           if (s.tables.length === 1) return App.toast('Gardez au moins une table');
           s.tables = s.tables.filter(x => x.id !== id); put(s); render();
         }
-      });
-      el.addEventListener('contextmenu', e => {
-        const t = e.target.closest('[data-pslot]'), c = e.target.closest('[data-id]');
-        if (!t || !c) return;
-        e.preventDefault();
-        update(c.dataset.id, x => { x.plants = x.plants || []; const i = +t.dataset.pslot; x.plants[i] = ORDER[(ORDER.indexOf(x.plants[i] || '') + ORDER.length - 1) % ORDER.length]; });
       });
       el.addEventListener('change', e => {
         if (e.target.id === 'gRes') { const s = get(); s.reservoir = e.target.checked; put(s); return render(); }

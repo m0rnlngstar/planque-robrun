@@ -54,6 +54,8 @@ En ligne de commande : `node scripts/serve.mjs` ou `node scripts/test.mjs` (`--s
 
 - **Captures officielles** (accueil, galerie, bannières des outils) : chargées directement depuis la page Steam du jeu
   (© Kefir), rien à faire. Liste et choix par outil dans `DATA.MEDIA` (`js/data.js`).
+- **Armes** : statistiques des 46 armes dans `js/weapons.js`, relevées sur robrundb.com (dégâts, cadence, chargeur,
+  portée, temps pour abattre selon l'armure, prix d'achat et coût de recherche). À mettre à jour après un patch d'équilibrage.
 - **Carte de Looty Bay** (outil Clés) : vue satellite (image hébergée par robrundb.com) et plan (tuiles hébergées par
   metaforge.app), zoomables. Les positions des 28 bâtiments sont dans `js/data.js` (`pos`, en % de l'image satellite),
   relevées d'après la carte légendée de robrundb.com ; le plan est recalé sur la satellite (`MAPS.flat.fromSat`).

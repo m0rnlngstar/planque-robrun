@@ -12,7 +12,7 @@
   /* ---------- Navigation ---------- */
   const NAV = [['/', 'Accueil'], ...App.tools.map(t => [t.path, shortName(t)]), ['/parametres', 'Paramètres']];
   function shortName(t) {
-    return { collection: 'Collection', decoder: 'Décodeurs', shipments: 'Shipments', keys: 'Clés', grow: 'Culture', players: 'Joueurs', wipe: 'Wipe' }[t.id] || t.title;
+    return { collection: 'Collection', decoder: 'Décodeurs', shipments: 'Shipments', weapons: 'Armes', keys: 'Clés', grow: 'Culture', players: 'Joueurs', wipe: 'Wipe' }[t.id] || t.title;
   }
   nav.innerHTML = NAV.map(([p, l]) => `<a href="#${p}" data-path="${p}">${l}</a>`).join('');
   const menuBtn = document.getElementById('menuBtn');

@@ -47,7 +47,7 @@
         <div class="split">
           <div class="stack">
             <div class="card">
-              <div class="card-title"><h3>Carte de Looty Bay</h3>
+              <div class="card-title map-head"><h3>Carte de Looty Bay</h3>
                 <div class="row">
                   <div class="seg" id="kView">${VIEWS.map(([v, l]) => `<button data-view="${v}">${l}</button>`).join('')}</div>
                   <div class="seg" id="kZoom"><button data-zoom="in" aria-label="Zoomer">+</button><button data-zoom="out" aria-label="Dézoomer">−</button><button data-zoom="reset" aria-label="Vue d'ensemble" title="Vue d'ensemble">⟲</button></div>
@@ -61,7 +61,7 @@
           <aside class="stack sticky">
             <div class="card">
               <span class="stat"><span class="label">Mini Drill à emporter</span></span>
-              <div class="row" style="gap:12px;flex-wrap:nowrap">${App.gameImg(IC.miniDrill, 'ico-lg', 'Mini Drill')}<div class="big" id="kDrills" style="color:var(--accent)">0</div></div>
+              <div class="row" id="kSummary" style="gap:12px;flex-wrap:nowrap">${App.gameImg(IC.miniDrill, 'ico-lg', 'Mini Drill')}<div class="big" id="kDrills" style="color:var(--accent)">0</div></div>
               <div class="small muted" id="kCost"></div>
               <div id="kSel" style="margin-top:12px"></div>
               <div class="row" style="margin-top:12px"><button class="btn sm" id="kCopy">📋 Copier l'itinéraire</button><button class="btn sm danger" id="kClear">Vider</button></div>
@@ -72,7 +72,8 @@
               <p class="faint" style="margin:8px 0 0">« est. » = nombre estimé, non confirmé en jeu.</p>
             </div>
           </aside>
-        </div>`;
+        </div>
+        <div class="mbar" id="kBar" hidden><span>${App.gameImg(IC.miniDrill, 'ico-sm')}<strong id="kBarN">0</strong> Mini Drill</span><span class="muted" id="kBarC"></span><button class="btn sm primary" id="kBarGo">Voir le casse</button></div>`;
 
       const $ = s => el.querySelector(s);
       const visible = (b, d) => (st.district === 'all' || st.district === d.id) && (st.key === 'all' || keyMatch(b, st.key));
@@ -143,7 +144,7 @@
           </div>
           <div class="map-err" hidden>Carte indisponible pour le moment (hébergée par ${m.credit}). <button class="btn sm" data-view="schema">Voir le schéma</button></div>
         </div>`;
-        $('#kMapNote').innerHTML = `Molette ou boutons +/− pour zoomer, glisser pour se déplacer, clic sur un point pour l'ajouter au casse. Fond de carte : jeu ROB RUN © Kefir, image hébergée par ${m.credit} ; emplacements relevés d'après robrundb.com.`;
+        $('#kMapNote').innerHTML = `${matchMedia('(pointer: coarse)').matches ? 'Pincez pour zoomer, double-touchez pour agrandir, glissez pour vous déplacer, touchez un point pour l\'ajouter au casse.' : 'Molette ou boutons +/− pour zoomer, glisser pour se déplacer, clic sur un point pour l\'ajouter au casse.'} Fond de carte : jeu ROB RUN © Kefir, image hébergée par ${m.credit} ; emplacements relevés d'après robrundb.com.`;
         const img = $('#kInner .mapimg');
         img?.addEventListener('error', () => { $('#kViewer .map-err').hidden = false; });
         $('#kTiles')?.addEventListener('error', () => { $('#kViewer .map-err').hidden = false; }, true);
@@ -153,32 +154,70 @@
 
       function bindViewer() {
         const v = viewer();
-        let drag = null, moved = false;
+        const pts = new Map();          // doigts / souris posés
+        let gest = null, moved = false, lastTap = 0;
+        const local = e => { const r = v.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+        const startGesture = () => {
+          const p = [...pts.values()];
+          if (p.length === 1) gest = { mode: 'pan', x: p[0][0], y: p[0][1], tx: cam.tx, ty: cam.ty };
+          else if (p.length >= 2) {
+            const [a, b] = p;
+            gest = { mode: 'pinch', d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, k: cam.k, tx: cam.tx, ty: cam.ty };
+          } else gest = null;
+        };
+
         v.addEventListener('wheel', e => {
           e.preventDefault();
-          const r = v.getBoundingClientRect();
-          zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top);
+          const [x, y] = local(e);
+          zoomAt(e.deltaY < 0 ? 1.25 : 0.8, x, y);
         }, { passive: false });
         v.addEventListener('dblclick', e => {
           if (e.target.closest('[data-pin]')) return;
-          const r = v.getBoundingClientRect();
-          zoomAt(2, e.clientX - r.left, e.clientY - r.top);
+          const [x, y] = local(e);
+          zoomAt(2, x, y);
         });
         v.addEventListener('pointerdown', e => {
-          if (e.button !== 0) return;
-          drag = { x: e.clientX, y: e.clientY, tx: cam.tx, ty: cam.ty }; moved = false;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          pts.set(e.pointerId, local(e));
+          if (pts.size === 1) moved = false;
+          startGesture();
         });
+        function onMove(e) {
+          if (!pts.has(e.pointerId) || !gest) return;
+          pts.set(e.pointerId, local(e));
+          const p = [...pts.values()];
+          if (gest.mode === 'pan' && p.length === 1) {
+            const dx = p[0][0] - gest.x, dy = p[0][1] - gest.y;
+            if (!moved && Math.hypot(dx, dy) > (e.pointerType === 'mouse' ? 4 : 10)) { moved = true; v.classList.add('dragging'); }
+            if (moved) { cam.tx = gest.tx + dx; cam.ty = gest.ty + dy; applyCam(); }
+          } else if (gest.mode === 'pinch' && p.length >= 2) {
+            moved = true;
+            const [a, b] = p;
+            const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+            const nk = App.clamp(gest.k * d / gest.d, 1, 10);
+            // le point de la carte sous les doigts reste sous les doigts
+            cam.tx = mx - (gest.mx - gest.tx) * nk / gest.k;
+            cam.ty = my - (gest.my - gest.ty) * nk / gest.k;
+            cam.k = nk; applyCam();
+          }
+        }
+        function onUp(e) {
+          if (!pts.has(e.pointerId)) return;
+          const wasMoved = moved;
+          pts.delete(e.pointerId);
+          // Double-tap au doigt = zoom (le navigateur mobile n'envoie pas toujours dblclick)
+          if (e.pointerType !== 'mouse' && !wasMoved && pts.size === 0 && e.type === 'pointerup' && !e.target.closest('[data-pin]')) {
+            const now = Date.now();
+            if (now - lastTap < 320) { const [x, y] = local(e); zoomAt(2, x, y); lastTap = 0; } else lastTap = now;
+          }
+          startGesture();
+          if (!pts.size) setTimeout(() => v.classList.remove('dragging'), 0);
+        }
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
-        function onMove(e) {
-          if (!drag) return;
-          const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-          if (!moved && Math.hypot(dx, dy) > 4) { moved = true; v.classList.add('dragging'); }
-          if (moved) { cam.tx = drag.tx + dx; cam.ty = drag.ty + dy; applyCam(); }
-        }
-        function onUp() { drag = null; setTimeout(() => v.classList.remove('dragging'), 0); }
+        window.addEventListener('pointercancel', onUp);
         v.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
-        App.onLeave(() => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); });
+        App.onLeave(() => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp); });
       }
 
       /* ---------- Autres vues ---------- */
@@ -248,6 +287,9 @@
         const bs = allB().filter(b => st.sel.includes(b.id));
         const drills = bs.reduce((a, b) => a + b.drills, 0);
         $('#kDrills').textContent = drills;
+        $('#kBar').hidden = !bs.length;
+        $('#kBarN').textContent = drills;
+        $('#kBarC').textContent = `${bs.length} lieu${bs.length > 1 ? 'x' : ''} · ${money(drills * MINI_DRILL.price)}`;
         $('#kCost').textContent = drills ? `≈ ${money(drills * MINI_DRILL.price)} au Black Market` : 'Sélectionnez des bâtiments.';
         const keys = [...new Set(bs.flatMap(b => b.keys))];
         $('#kSel').innerHTML = bs.length ? `<div class="small muted" style="margin-bottom:6px">Clés à prévoir : ${keys.map(keyChip).join(' ') || '—'}</div>` +
@@ -297,6 +339,7 @@
         save(); refresh();
       });
       el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.bld) toggle(e.target.dataset.bld); });
+      $('#kBarGo').addEventListener('click', () => $('#kSummary').scrollIntoView({ behavior: 'smooth', block: 'center' }));
       $('#kClear').addEventListener('click', () => { st.sel = []; save(); refresh(); });
       $('#kCopy').addEventListener('click', () => {
         const bs = allB().filter(b => st.sel.includes(b.id));

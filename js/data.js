@@ -251,7 +251,7 @@ window.DATA = (function () {
       ['casino', 'Le casino'], ['market', 'Le Black Market'], ['tree', 'L’arbre Shipments'], ['worldmap', 'La carte du monde'],
     ],
     // Bannière de chaque outil
-    tools: { collection: 'jewelry', decoder: 'house', shipments: 'market', keys: 'police', grow: 'garage', players: 'casino', wipe: 'prison' },
+    tools: { collection: 'jewelry', decoder: 'house', shipments: 'market', weapons: 'chase', keys: 'police', grow: 'garage', players: 'casino', wipe: 'prison' },
   };
 
   return { MAPS, MEDIA, GAME, REWARDS, COLLECTION, DECODER_BUILDINGS, FUSES, DECODERS, DECODER_SECONDS, SHIPMENTS, SHIPMENTS_TOTAL_COST, RARITY, DISTRICTS, MINI_DRILL, GROW, SERVERS };
