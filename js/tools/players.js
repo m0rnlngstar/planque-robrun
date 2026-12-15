@@ -42,7 +42,7 @@
   App.tool({
     id: 'players', path: '/joueurs', icon: '📈', title: 'Joueurs connectés',
     desc: 'Nombre de joueurs en ligne sur Steam (EU + US-Est), relevé toutes les 10 minutes.',
-    meta: () => status.last ? `${status.last.count.toLocaleString('fr-FR')} en ligne` : 'Steam · toutes les 10 min',
+    meta: () => status.last ? `${status.last.count.toLocaleString(App.locale)} en ligne` : 'Steam · toutes les 10 min',
     keywords: 'joueurs connectes steam population graphique ccu',
     render(el) {
       let range = store.get('players:range', 1);
@@ -74,7 +74,7 @@
         const max = pts.length ? pts.reduce((a, p) => p.count > a.count ? p : a) : null;
         const min = pts.length ? pts.reduce((a, p) => p.count < a.count ? p : a) : null;
         const avg = pts.length ? Math.round(pts.reduce((a, p) => a + p.count, 0) / pts.length) : null;
-        const f = v => v == null ? '—' : v.toLocaleString('fr-FR');
+        const f = v => v == null ? '—' : v.toLocaleString(App.locale);
         $('#pStats').innerHTML = `
           <div class="card stat"><span class="label">En ligne maintenant</span><span class="value" style="color:var(--accent)">${f(cur)}</span><span class="sub">${status.last ? 'relevé ' + fmtTime(status.last.ts) : status.state === 'loading' ? 'chargement…' : 'indisponible'}</span></div>
           <div class="card stat"><span class="label">Pic sur la période</span><span class="value">${f(max?.count)}</span><span class="sub">${max ? fmtDate(max.ts) : ''}</span></div>
@@ -121,19 +121,19 @@
         ctx.textAlign = 'right';
         for (let v = 0; v <= maxV; v += nice) {
           ctx.beginPath(); ctx.moveTo(pad.l, Y(v) + .5); ctx.lineTo(W - pad.r, Y(v) + .5); ctx.stroke();
-          ctx.fillText(v >= 1000 ? (v / 1000).toLocaleString('fr-FR') + ' k' : v, pad.l - 8, Y(v) + 4);
+          ctx.fillText(v >= 1000 ? (v / 1000).toLocaleString(App.locale) + ' k' : v, pad.l - 8, Y(v) + 4);
         }
         // axe X
         ctx.textAlign = 'center';
         const ticks = range === 1 ? 8 : range === 7 ? 7 : 10;
         for (let i = 0; i <= ticks; i++) {
           const t = t0 + (t1 - t0) * i / ticks;
-          const lbl = range === 1 ? fmtTime(t) : new Intl.DateTimeFormat('fr-FR', { timeZone: z, day: 'numeric', month: 'short' }).format(t);
+          const lbl = range === 1 ? fmtTime(t) : new Intl.DateTimeFormat(App.locale, { timeZone: z, day: 'numeric', month: 'short' }).format(t);
           ctx.fillText(lbl, X(t), H - 8);
         }
         if (!pts.length) {
           ctx.fillStyle = C('--muted'); ctx.font = '14px Inter, sans-serif';
-          ctx.fillText('Pas encore de relevé sur cette période', W / 2, H / 2);
+          ctx.fillText(App.t('Pas encore de relevé sur cette période'), W / 2, H / 2);
           return;
         }
         // trous
@@ -184,7 +184,7 @@
         geo.pts.forEach(p => { if (Math.abs(geo.X(p.ts) - x) < Math.abs(geo.X(best.ts) - x)) best = p; });
         tip.hidden = false;
         tip.style.left = geo.X(best.ts) + 'px'; tip.style.top = geo.Y(best.count) + 'px';
-        tip.innerHTML = `<strong class="mono">${best.count.toLocaleString('fr-FR')}</strong> joueurs<br><span class="muted">${fmtDate(best.ts)}</span>`;
+        tip.innerHTML = `<strong class="mono">${best.count.toLocaleString(App.locale)}</strong> joueurs<br><span class="muted">${fmtDate(best.ts)}</span>`;
       });
       canvas.addEventListener('mouseleave', () => { tip.hidden = true; });
 

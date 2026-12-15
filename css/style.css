@@ -92,6 +92,8 @@ kbd { font: 11px var(--mono); border: 1px solid var(--line-2); border-bottom-wid
 .search-btn svg { width: 16px; height: 16px; }
 .search-btn:hover { border-color: var(--line-2); color: var(--text); }
 .icon-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; }
+.lang-sel { height: 36px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: 600 12px/1 'JetBrains Mono', monospace; cursor: pointer; }
+.lang-sel:hover, .lang-sel:focus { color: var(--text); border-color: var(--line-2); }
 .icon-btn:hover { color: var(--text); border-color: var(--line-2); }
 .icon-btn svg { width: 18px; height: 18px; }
 .menu-btn { display: none; }

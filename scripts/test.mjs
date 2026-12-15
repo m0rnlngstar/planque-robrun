@@ -40,7 +40,7 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 const profile = mkdtempSync(join(tmpdir(), 'planque-test-'));
 const DBG = 9300 + Math.floor(Math.random() * 500);
 const browser = spawn(exe, [
-  ...(SHOW ? [] : ['--headless=new']), '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+  ...(SHOW ? [] : ['--headless=new']), '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--lang=fr-FR',
   `--remote-debugging-port=${DBG}`, `--user-data-dir=${profile}`, '--window-size=1400,1000', 'about:blank',
 ], { stdio: 'ignore' });
 
@@ -118,6 +118,28 @@ try {
     });
   }
   await test('Page inconnue → message « introuvable »', async () => { await go('/nimporte-quoi'); expect(await text('main'), /introuvable/i); });
+
+  console.log(C.b('\nLangues'));
+  const setLang = async l => { await go('/'); await js(`localStorage.setItem('robrunfr:lang', '"${l}"')`); await send('Page.reload'); await sleep(1000); };
+  await test('Anglais : accueil, menu et outils traduits', async () => {
+    await setLang('en');
+    expect(await js('return document.documentElement.lang'), 'en', 'lang :');
+    expect(await text('main h1'), /Plan your heists/, 'Titre :');
+    expect(await text('#mainnav'), /Weapons.*Settings/, 'Menu :');
+    await go('/culture'); expect(await text('main h1'), 'Grow timer', 'Culture :');
+    await go('/decodeur'); expect(await text('main .crumbs'), /› Decoders/, 'Fil d’Ariane :');
+    await shot('langue-en');
+  });
+  await test('Espagnol et allemand', async () => {
+    await setLang('es'); expect(await text('main h1'), /Prepara tus golpes/, 'es :');
+    await setLang('de'); expect(await text('main h1'), /Plane deine Coups/, 'de :');
+  });
+  await test('Sélecteur de langue → retour au français', async () => {
+    await js(`const s = document.getElementById('langSel'); s.value = 'fr'; s.dispatchEvent(new Event('change'));`);
+    await sleep(1200);
+    expect(await text('main h1'), /Préparez vos casses/);
+    expect(await js('return localStorage.getItem("robrunfr:lang")'), '"fr"');
+  });
 
   console.log(C.b('\nCollection'));
   await test('Compteurs initiaux : 0/34 sets, 0/246 objets', async () => {

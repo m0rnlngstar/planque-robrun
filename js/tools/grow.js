@@ -23,7 +23,7 @@
     const perHour = 3600000 / dur(t.mods);
     return { plants: ps.length, bags, cash, bagsH: bags * perHour, cashH: cash * perHour };
   };
-  const num = (n, d = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits: d });
+  const num = (n, d = 1) => n.toLocaleString(App.locale, { maximumFractionDigits: d });
   const fmtH = ms => {
     const m = Math.max(1, Math.round(ms / 60000));
     if (m < 60) return m + ' min';
@@ -46,7 +46,7 @@
     if (o.room) add('Salle de culture', Math.ceil(s.tables.length / GROW.maxTables), C.room.buy, C.room.research);
     add('Table de culture', s.tables.length, C.table.buy, C.table.research);
     GROW.mods.forEach(m => add(m.name, s.tables.filter(t => t.mods.includes(m.id)).length, m.buy, m.research));
-    if (o.bushes) GROW.strains.forEach(st => add(`Plante ${st.color.toLowerCase()}`, s.tables.reduce((a, t) => a + plantsOf(t).filter(k => k === st.key).length, 0), st.bush));
+    if (o.bushes) GROW.strains.forEach(st => add(`Plante ${App.t(st.color).toLowerCase()}`, s.tables.reduce((a, t) => a + plantsOf(t).filter(k => k === st.key).length, 0), st.bush));
     return { lines, total: lines.reduce((a, l) => a + l.total, 0) };
   }
   /* Nombre de récoltes pour rembourser `cost` avec un gain de `perHarvest` par récolte */
@@ -117,7 +117,7 @@
             <div class="card">
               <h3>Ce que vous récoltez</h3>
               <div class="harvest">${(IC.harvest || []).map((src, i) => `<figure class="${['r-unc', 'r-epic', 'r-leg'][i]}">${App.gameImg(src, 'ico-lg')}<figcaption style="color:var(--rc)">${GROW.strains[i].color} · ${GROW.strains[i].label}<br><span class="mono">${App.money(GROW.strains[i].price)}</span></figcaption></figure>`).join('')}</div>
-              <p class="small faint" style="margin:8px 0 0">La couleur de la plante donne la rareté du sachet. Prix de revente de base : ${GROW.strains.map(x => `${x.color.toLowerCase()} ${App.money(x.price)}`).join(' · ')}.</p>
+              <p class="small faint" style="margin:8px 0 0">La couleur de la plante donne la rareté du sachet. Prix de revente de base : ${GROW.strains.map(x => `${App.t(x.color).toLowerCase()} ${App.money(x.price)}`).join(' · ')}.</p>
             </div>
           </aside>
         </div>
@@ -169,7 +169,7 @@
           <div class="pl-label">Plantes <span class="faint">· choisissez une couleur puis touchez les emplacements</span></div>
           <div class="brush">${GROW.strains.map(st => `<button class="${'r-' + st.key} ${brush === st.key ? 'on' : ''}" data-brush="${st.key}"><i class="sw"></i>${st.color}</button>`).join('')}</div>
           <div class="plants">${plantSlots(t)}</div>
-          <div class="row pl-fill"><button class="btn sm" data-fillp="${brush}">Tout en ${ST[brush].color.toLowerCase()}</button><button class="btn sm ghost" data-fillp="">Vider</button></div>
+          <div class="row pl-fill"><button class="btn sm" data-fillp="${brush}">Tout en ${App.t(ST[brush].color).toLowerCase()}</button><button class="btn sm ghost" data-fillp="">Vider</button></div>
           <div class="pl-actions">
             ${running ? `<button class="btn ghost" data-harvest>⏹ Arrêter</button><button class="btn ghost" data-plant title="Remettre le compteur à zéro, cycle en cours compris">↺ Recommencer</button>`
               : `<button class="btn primary" data-plant>🌱 Planté maintenant</button>`}
@@ -187,7 +187,7 @@
         let h = '';
         for (let i = 0; i < GROW.slots; i++) {
           const k = ps[i] || '', s = ST[k];
-          h += `<button class="pslot ${k ? 'r-' + k + ' on' : ''}" data-pslot="${i}" aria-label="Emplacement ${i + 1} : ${s ? `plante ${s.color.toLowerCase()}` : 'vide'}" title="${s ? `Plante ${s.color.toLowerCase()} (${s.label}) · sachet ${App.money(s.price)}` : 'Emplacement vide'}">${s ? App.gameImg(s.img, 'ico-sm') : '+'}</button>`;
+          h += `<button class="pslot ${k ? 'r-' + k + ' on' : ''}" data-pslot="${i}" aria-label="Emplacement ${i + 1} : ${s ? `plante ${App.t(s.color).toLowerCase()}` : 'vide'}" title="${s ? `Plante ${App.t(s.color).toLowerCase()} (${s.label}) · sachet ${App.money(s.price)}` : 'Emplacement vide'}">${s ? App.gameImg(s.img, 'ico-sm') : '+'}</button>`;
         }
         return h;
       }
@@ -221,7 +221,7 @@
             <span class="res-badge">${s.reservoir ? 'Activé · +50 %' : '+50 %'}</span>
             <span class="res-sw" aria-hidden="true"></span>
           </button>
-          <p class="small faint res-note">Estimation : ~${num(s.reservoir ? GROW.bags.reservoir : GROW.bags.avg)} sachets par plante et par récolte${s.reservoir ? ` (${GROW.bags.avg} sans réservoir)` : ` (${num(GROW.bags.reservoir)} avec réservoir)`}, au prix de revente de base (${GROW.strains.map(x => `${x.color.toLowerCase()} ${App.money(x.price)}`).join(', ')}), sans interruption entre deux récoltes.</p>
+          <p class="small faint res-note">Estimation : ~${num(s.reservoir ? GROW.bags.reservoir : GROW.bags.avg)} sachets par plante et par récolte${s.reservoir ? ` (${GROW.bags.avg} sans réservoir)` : ` (${num(GROW.bags.reservoir)} avec réservoir)`}, au prix de revente de base (${GROW.strains.map(x => `${App.t(x.color).toLowerCase()} ${App.money(x.price)}`).join(', ')}), sans interruption entre deux récoltes.</p>
         </div>`;
       }
 
@@ -262,7 +262,7 @@
           <div class="card-title"><div><h3>Rentabilité</h3><span class="small faint">${plural(s.tables.length, 'table')}, modules et plantes comme configurés ci-dessus</span></div><button type="button" class="btn sm ghost" data-roi-toggle aria-expanded="true">Masquer</button></div>
           <div class="roi-opts">${chip('room', 'Salle de culture à acheter')}${chip('research', 'Compter la recherche')}${chip('bushes', 'Plantes achetées au Smuggler')}</div>
           ${body}
-          <p class="small faint" style="margin:10px 0 0">Prix des guides communautaires : salle ${App.money(GROW.costs.room.buy)} (+ ${App.money(GROW.costs.room.research)} de recherche, ${GROW.maxTables} tables max), table ${App.money(GROW.costs.table.buy)} (+ ${App.money(GROW.costs.table.research)}), ${GROW.mods.map(m => `${m.name.toLowerCase()} ${App.money(m.buy)} (+ ${App.money(m.research)})`).join(', ')}. La recherche n'est payée qu'une fois. Revente au prix de base des sachets${s.reservoir ? ', avec le bonus réservoir' : ''}.</p>`;
+          <p class="small faint" style="margin:10px 0 0">Prix des guides communautaires : salle ${App.money(GROW.costs.room.buy)} (+ ${App.money(GROW.costs.room.research)} de recherche, ${GROW.maxTables} tables max), table ${App.money(GROW.costs.table.buy)} (+ ${App.money(GROW.costs.table.research)}), ${GROW.mods.map(m => `${App.t(m.name).toLowerCase()} ${App.money(m.buy)} (+ ${App.money(m.research)})`).join(', ')}. La recherche n'est payée qu'une fois. Revente au prix de base des sachets${s.reservoir ? ', avec le bonus réservoir' : ''}.</p>`;
       }
 
       function render() {

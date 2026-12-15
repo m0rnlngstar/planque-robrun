@@ -5,6 +5,11 @@
   const nav = document.getElementById('mainnav');
 
   /* ---------- Thème ---------- */
+  /* ---------- Langue ---------- */
+  const langSel = document.getElementById('langSel');
+  langSel.innerHTML = Object.entries(App.LANGS).map(([k, l]) => `<option value="${k}" ${App.lang === k ? 'selected' : ''} title="${l.name}">${k.toUpperCase()}</option>`).join('');
+  langSel.addEventListener('change', () => App.setLang(langSel.value));
+
   App.setTheme = t => { document.documentElement.dataset.theme = t; store.set('theme', t); App.emit('theme', t); };
   const toggleTheme = () => App.setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   document.getElementById('themeBtn').addEventListener('click', toggleTheme);
@@ -68,7 +73,8 @@
       { title: 'Basculer le thème clair / sombre', sub: 'Raccourci : T', action: toggleTheme, kind: 'Action', icon: '🌓' },
     ];
     const extra = App.tools.flatMap(t => t.search ? t.search() : []);
-    entries = [...base, ...extra];
+    // Titres traduits ; le texte français reste cherchable
+    entries = [...base, ...extra].map(e => App.lang === 'fr' ? e : { ...e, title: App.t(e.title), sub: App.t(e.sub || ''), kw: `${e.kw || ''} ${e.title} ${e.sub || ''}` });
   }
   const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   function filter() {

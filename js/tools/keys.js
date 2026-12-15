@@ -77,7 +77,7 @@
 
       const $ = s => el.querySelector(s);
       const visible = (b, d) => (st.district === 'all' || st.district === d.id) && (st.key === 'all' || keyMatch(b, st.key));
-      const short = n => n.length > 22 ? n.slice(0, 21) + '…' : n;
+      const short = n => { n = App.t(n); return n.length > 22 ? n.slice(0, 21) + '…' : n; };
 
       /* ---------- Visionneuse zoomable ---------- */
       const cam = { k: 1, tx: 0, ty: 0 };
@@ -130,7 +130,7 @@
         return allB().filter(b => b.pos).map(b => {
           const [x, y] = posOf(b);
           const sel = st.sel.includes(b.id), vis = visible(b, b.d);
-          return `<button class="map-pin ${sel ? 'on' : ''} ${vis ? '' : 'dim'}" data-pin="${b.id}" style="left:${x}%;top:${y}%;--pc:${b.d.color}" title="${esc(b.name)} (${esc(b.d.name)}) — ${b.keys.join(', ') || 'sans clé'} — ${b.drills} gros coffre(s)">${b.drills || '•'}<span class="lbl">${esc(short(b.name))}</span></button>`;
+          return `<button class="map-pin ${sel ? 'on' : ''} ${vis ? '' : 'dim'}" data-pin="${b.id}" style="left:${x}%;top:${y}%;--pc:${b.d.color}" title="${esc(App.t('{0} ({1}) — {2} — {3} gros coffre(s)', App.t(b.name), App.t(b.d.name), b.keys.join(', ') || App.t('sans clé'), b.drills))}">${b.drills || '•'}<span class="lbl">${esc(short(b.name))}</span></button>`;
         }).join('');
       }
 
@@ -244,7 +244,7 @@
             svg += `<g data-pin="${b.id}" style="opacity:${vis ? 1 : .2}">
               <circle class="pin" cx="${cx}" cy="${cy}" r="${sel ? 13 : 10}" fill="${sel ? 'var(--accent)' : b.drills ? '#fff' : 'var(--card)'}" stroke="${d.color}" stroke-width="2"/>
               ${b.drills ? `<text x="${cx}" y="${cy + 4}" text-anchor="middle" style="font:700 11px var(--mono);fill:#111">${b.drills}</text>` : ''}
-              <text class="pin-label" x="${cx}" y="${cy + 24}" text-anchor="middle">${esc(b.name.length > 14 ? b.name.slice(0, 13) + '…' : b.name)}</text>
+              <text class="pin-label" x="${cx}" y="${cy + 24}" text-anchor="middle">${esc((n => n.length > 14 ? n.slice(0, 13) + '…' : n)(App.t(b.name)))}</text>
               <title>${esc(b.name)} — ${b.drills} gros coffre(s)</title></g>`;
           });
         });
@@ -344,7 +344,7 @@
       $('#kCopy').addEventListener('click', () => {
         const bs = allB().filter(b => st.sel.includes(b.id));
         if (!bs.length) return App.toast('Aucun bâtiment sélectionné');
-        const txt = `Casse ROB RUN — ${bs.reduce((a, b) => a + b.drills, 0)} Mini Drill\n` + bs.map(b => `• ${b.name} (${b.d.name}) : ${b.keys.join(', ') || 'sans clé'}, ${b.drills} coffre(s)`).join('\n');
+        const txt = App.t('Casse ROB RUN — {0} Mini Drill', bs.reduce((a, b) => a + b.drills, 0)) + '\n' + bs.map(b => App.t('• {0} ({1}) : {2}, {3} coffre(s)', App.t(b.name), App.t(b.d.name), b.keys.join(', ') || App.t('sans clé'), b.drills)).join('\n');
         navigator.clipboard?.writeText(txt).then(() => App.toast('Itinéraire copié'));
       });
       const onResize = () => applyCam();

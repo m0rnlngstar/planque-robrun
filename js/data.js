@@ -5,12 +5,12 @@ window.DATA = (function () {
     appid: 4262460,
     steam: 'https://store.steampowered.com/app/4262460/ROB_RUN/',
     studio: 'Kefir',
-    earlyAccess: '4 novembre 2026',
+    earlyAccess: Date.UTC(2026, 10, 4),
     // Fin de saison : 5 janv. 2027 02:00 JST
     seasonEnd: Date.UTC(2027, 0, 4, 17, 0),
     wipeDays: 7,
     lastUpdate: {
-      date: '10/12/2026', version: '0.7.2.4074',
+      date: Date.UTC(2026, 11, 10), version: '0.7.2.4074',
       title: 'Mode solo : nouvelle ville « SOLO »',
       text: 'La mise à jour ajoute une ville jouable en solo, séparée des serveurs EU / US-Est.',
     },

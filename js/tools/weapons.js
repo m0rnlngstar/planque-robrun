@@ -9,8 +9,8 @@
   const DIST = [[0, 'Collé (≤ 10 m)'], [25, '25 m'], [40, '40 m'], [60, '60 m et +']];
   const BUDGETS = [10000, 50000, 150000, 500000, 1000000, 3000000];
   const name = w => `${w.fam} Mk${w.mk}`;
-  const short = n => n >= 1e6 ? (n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' M$' : n >= 1000 ? Math.round(n / 1000) + ' k$' : n + ' $';
-  const num = (n, d = 2) => n == null ? '—' : n.toLocaleString('fr-FR', { maximumFractionDigits: d });
+  const short = n => n >= 1e6 ? (n / 1e6).toLocaleString(App.locale, { maximumFractionDigits: 1 }) + ' M$' : n >= 1000 ? Math.round(n / 1000) + ' k$' : n + ' $';
+  const num = (n, d = 2) => n == null ? '—' : n.toLocaleString(App.locale, { maximumFractionDigits: d });
 
   App.tool({
     id: 'weapons', path: '/armes', icon: '🔫', title: 'Armes : laquelle choisir ?',
@@ -117,10 +117,10 @@
         const n = W.find(x => x.fam === w.fam && x.mk === w.mk + 1);
         if (!n) return '';
         const gains = [];
-        if (n.mag !== w.mag) gains.push(`chargeur ${w.mag} → ${n.mag}`);
-        if (n.rng !== w.rng) gains.push(`portée ${w.rng} → ${n.rng} m`);
-        if (n.ads && w.ads && n.ads !== w.ads) gains.push(`visée ${num(w.ads)} → ${num(n.ads)} s`);
-        if (n.rel !== w.rel) gains.push(`rechargement ${num(w.rel)} → ${num(n.rel)} s`);
+        if (n.mag !== w.mag) gains.push(App.t('chargeur {0} → {1}', w.mag, n.mag));
+        if (n.rng !== w.rng) gains.push(App.t('portée {0} → {1} m', w.rng, n.rng));
+        if (n.ads && w.ads && n.ads !== w.ads) gains.push(App.t('visée {0} → {1} s', num(w.ads), num(n.ads)));
+        if (n.rel !== w.rel) gains.push(App.t('rechargement {0} → {1} s', num(w.rel), num(n.rel)));
         if (!gains.length) return '';
         const extra = cost(n) - cost(w);
         return `<div class="w-up"><span>⬆ Mk${n.mk} : ${gains.join(', ')}</span><span class="mono">+${money(extra)}${n.lvl > w.lvl ? ` · niv. ${n.lvl}` : ''}</span></div>`;

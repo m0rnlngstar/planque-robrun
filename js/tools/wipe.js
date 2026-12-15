@@ -128,7 +128,7 @@
           if (!openTs) return App.toast('Choisissez une date d\'ouverture');
         }
         const region = $('#wRegion').value;
-        const name = $('#wName').value.trim() || `${SERVERS[region].label} ${new Date(openTs).toLocaleDateString('fr-FR')}`;
+        const name = $('#wName').value.trim() || `${SERVERS[region].label} ${new Date(openTs).toLocaleDateString(App.locale)}`;
         const list = getServers();
         list.push({ id: Math.random().toString(36).slice(2, 8), name, region, type: $('#wType').value, openTs });
         store.set('wipe:servers', list);

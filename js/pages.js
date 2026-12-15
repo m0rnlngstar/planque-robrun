@@ -37,7 +37,7 @@
           <p>Outils et repères en français pour ROB RUN, le jeu de braquage free-to-play de Kefir : table de collection, décodeurs, recherches Shipments, clés et coffres, culture, wipes et joueurs connectés. Tout s'enregistre dans votre navigateur.</p>
           <div class="facts">
             <span class="chip accent">Free-to-play</span>
-            <span class="chip">Accès anticipé depuis le ${GAME.earlyAccess}</span>
+            <span class="chip">Accès anticipé depuis le ${new Intl.DateTimeFormat(App.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(GAME.earlyAccess)}</span>
             <span class="chip">Windows · Steam</span>
             <span class="chip">Serveurs EU & US-Est</span>
             <span class="chip">Wipe tous les ${GAME.wipeDays} jours</span>
@@ -64,7 +64,7 @@
             <div id="hProgress"></div>
           </div>
           <div class="card">
-            <div class="card-title"><h2>Dernière mise à jour</h2><span class="chip">${GAME.lastUpdate.date}</span></div>
+            <div class="card-title"><h2>Dernière mise à jour</h2><span class="chip">${new Intl.DateTimeFormat(App.locale, { dateStyle: 'short', timeZone: 'UTC' }).format(GAME.lastUpdate.date)}</span></div>
             <h3>${esc(GAME.lastUpdate.title)}</h3>
             <p class="muted">${esc(GAME.lastUpdate.text)}</p>
             <p class="small faint" style="margin:0">Version ${GAME.lastUpdate.version}</p>
@@ -92,7 +92,7 @@
         if (w) cards.push({ label: `Wipe · ${w.name}`, ts: w.wipe, sub: fmtDate(w.wipe), span: 7 * 86400000, href: '#/wipe', hot: w.rem < 86400000 });
         else {
           const ps = App.playersStatus();
-          cards.push({ label: 'Joueurs en ligne', text: ps.last ? ps.last.count.toLocaleString('fr-FR') : '—', sub: ps.last ? 'Steam, toutes régions' : 'relevé indisponible', href: '#/joueurs' });
+          cards.push({ label: 'Joueurs en ligne', text: ps.last ? ps.last.count.toLocaleString(App.locale) : '—', sub: ps.last ? 'Steam, toutes régions' : 'relevé indisponible', href: '#/joueurs' });
         }
         App.growTimers().forEach(g => cards.push({ label: `🌿 ${g.t.name}`, ts: now + g.rem, sub: `prochaine récolte · ${Math.floor(g.p * 100)} %`, href: '#/culture' }));
         $('#hCountdowns').innerHTML = cards.map(c => {
@@ -164,6 +164,8 @@
         <div class="grid cols-2">
           <div class="card stack">
             <h3>Affichage</h3>
+            <label class="field">Langue / Language
+              <select id="sLang" data-noi18n>${Object.entries(App.LANGS).map(([k, l]) => `<option value="${k}" ${App.lang === k ? 'selected' : ''}>${l.name}</option>`).join('')}</select></label>
             <label class="field">Fuseau horaire des heures affichées
               <select id="sTz">${zones.map(([z, l]) => `<option value="${z}" ${App.tz() === z ? 'selected' : ''}>${l} — ${z}</option>`).join('')}</select></label>
             <div class="row"><span>Thème</span><div class="seg" id="sTheme"><button data-theme="dark">Sombre</button><button data-theme="light">Clair</button></div></div>
@@ -185,6 +187,7 @@
       const syncTheme = () => el.querySelectorAll('#sTheme button').forEach(b => b.classList.toggle('on', b.dataset.theme === document.documentElement.dataset.theme));
       const notifState = () => { $('#sNotifState').textContent = !('Notification' in window) ? 'non pris en charge' : { granted: 'autorisées', denied: 'bloquées par le navigateur', default: 'pas encore demandées' }[Notification.permission]; };
       syncTheme(); notifState();
+      $('#sLang').addEventListener('change', e => App.setLang(e.target.value));
       $('#sTz').addEventListener('change', e => { store.set('tz', e.target.value); App.toast('Fuseau : ' + e.target.value); });
       el.querySelector('#sTheme').addEventListener('click', e => { const b = e.target.closest('[data-theme]'); if (b) { App.setTheme(b.dataset.theme); syncTheme(); } });
       $('#sDock').addEventListener('change', e => store.set('dock', e.target.checked));
@@ -208,7 +211,7 @@
         } catch { App.toast('Fichier invalide'); }
       });
       $('#sReset').addEventListener('click', () => {
-        if (!confirm('Effacer toutes les données enregistrées sur ce navigateur ?')) return;
+        if (!confirm(App.t('Effacer toutes les données enregistrées sur ce navigateur ?'))) return;
         store.clear(); App.toast('Données effacées'); setTimeout(() => location.reload(), 600);
       });
     },

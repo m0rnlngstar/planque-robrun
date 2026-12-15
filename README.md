@@ -36,6 +36,16 @@ puis http://localhost:8000.
 - `js/main.js` : routeur (`#/…`), palette de recherche (Ctrl K), raccourcis, minuteurs flottants
 - `scripts/record-players.mjs` + `.github/workflows/players.yml` : relevé Steam
 
+## Langues
+
+Français (langue d'origine), anglais, espagnol, allemand : sélecteur en haut à droite et dans Paramètres
+(par défaut, la langue du navigateur). Le site reste écrit en français ; `js/i18n.js` traduit la page affichée
+à partir des dictionnaires `js/i18n/<langue>.js` (« texte français → traduction », `{0}`, `{1}`… pour les parties variables).
+
+- Après avoir ajouté ou modifié un texte : `node scripts/i18n-extract.mjs --missing` liste les textes sans traduction.
+- Nouvelle langue : copier `js/i18n/en.js`, traduire, et l'ajouter à `LANGS` dans `js/i18n.js`.
+- Texte qui ne passe pas par la page (presse-papiers, `confirm()`, canvas) : l'entourer de `App.t('…')`.
+
 ## À compléter
 
 Shipments : seuls les **Véhicules** (24/24) et le Mini Drill sont renseignés. Ajoutez les autres catégories

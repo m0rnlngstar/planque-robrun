@@ -169,14 +169,14 @@
       $('#colSearch').addEventListener('input', e => { q = e.target.value; renderSets(getState()); });
       $('#colHide').addEventListener('change', e => { ui.hide = e.target.checked; store.set('collection:ui', ui); renderSets(getState()); });
       $('#colReset').addEventListener('click', () => {
-        if (!confirm('Décocher tous les objets de la collection ?')) return;
+        if (!confirm(App.t('Décocher tous les objets de la collection ?'))) return;
         store.set('collection', {}); renderAll(); App.toast('Collection remise à zéro');
       });
       $('#colShare').addEventListener('click', () => {
         const st = getState();
         const lines = COLLECTION.filter(s => !setDone(st, s)).map(s =>
-          `${s.id} ${s.name} : ` + s.items.filter((it, i) => count(st, s, i) < it.q).map((it, i) => it.q > 1 ? `${it.n} (${count(st, s, s.items.indexOf(it))}/${it.q})` : it.n).join(', '));
-        navigator.clipboard?.writeText('Objets manquants — table de collection ROB RUN\n' + lines.join('\n'))
+          `${s.id} ${App.t(s.name)} : ` + s.items.filter((it, i) => count(st, s, i) < it.q).map((it, i) => it.q > 1 ? `${it.n} (${count(st, s, s.items.indexOf(it))}/${it.q})` : it.n).join(', '));
+        navigator.clipboard?.writeText(App.t('Objets manquants — table de collection ROB RUN') + '\n' + lines.join('\n'))
           .then(() => App.toast('Liste copiée dans le presse-papiers'), () => App.toast('Copie impossible'));
       });
 

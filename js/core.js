@@ -46,11 +46,11 @@
     const s = Math.floor(ms / 1000);
     const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
     if (short) {
-      if (d) return `${d} j ${h} h`;
+      if (d) return `${d} ${App.dayUnit || 'j'} ${h} h`;
       if (h) return `${h} h ${pad(m)}`;
       return `${m}:${pad(sec)}`;
     }
-    return (d ? d + ' j ' : '') + `${pad(h)}:${pad(m)}:${pad(sec)}`;
+    return (d ? d + ' ' + (App.dayUnit || 'j') + ' ' : '') + `${pad(h)}:${pad(m)}:${pad(sec)}`;
   }
 
   /* Fuseau d'affichage choisi dans les paramètres */
@@ -60,13 +60,13 @@
     return z === 'Asia/Tokyo' ? 'JST' : z === 'UTC' ? 'UTC' : 'heure locale';
   }
   function fmtDate(ts, opts = {}) {
-    return new Intl.DateTimeFormat('fr-FR', {
+    return new Intl.DateTimeFormat(App.locale || 'fr-FR', {
       timeZone: tz(), weekday: 'short', day: 'numeric', month: 'short',
       hour: '2-digit', minute: '2-digit', ...opts,
     }).format(new Date(ts));
   }
   function fmtTime(ts) {
-    return new Intl.DateTimeFormat('fr-FR', { timeZone: tz(), hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
+    return new Intl.DateTimeFormat(App.locale || 'fr-FR', { timeZone: tz(), hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
   }
 
   /* Décalage (ms) d'un fuseau à un instant donné */
@@ -120,6 +120,7 @@
       setTimeout(() => t.remove(), 3000);
     },
     notify(title, body) {
+      if (App.t) { title = App.t(title); body = App.t(body); }
       if ('Notification' in window && Notification.permission === 'granted') {
         try { new Notification(title, { body, icon: 'favicon.svg' }); } catch {}
       }
